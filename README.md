@@ -21,19 +21,19 @@ Berikut adalah sekilas tampilan platform MitraLokal:
 
 | Beranda & Katalog Produk | Halaman Keranjang (Cart) |
 | :---: | :---: |
-| <img src="./docs/images/home.png" width="100%" alt="Beranda"> | <img src="./docs/images/cart.png" width="100%" alt="Cart"> |
+| <img src="./images/home.png" width="100%" alt="Beranda"> | <img src="./images/cart.png" width="100%" alt="Cart"> |
 
 | Sistem Checkout | Profil Pengguna |
 | :---: | :---: |
-| <img src="./docs/images/checkout.png" width="100%" alt="Checkout"> | <img src="./docs/images/profile.png" width="100%" alt="Profile"> |
+| <img src="./images/checkout.png" width="100%" alt="Checkout"> | <img src="./images/profile.png" width="100%" alt="Profile"> |
 
 | Halaman Autentikasi (Login) | Halaman Autentikasi (Register) |
 | :---: | :---: |
-| <img src="./docs/images/login.png" width="100%" alt="Login"> | <img src="./docs/images/register.png" width="100%" alt="Register"> |
+| <img src="./images/login.png" width="100%" alt="Login"> | <img src="./images/register.png" width="100%" alt="Register"> |
 
 | Dashboard Admin & UMKM | Halaman Kontak |
 | :---: | :---: |
-| <img src="./docs/images/admin-dashboard.png" width="100%" alt="Dashboard Admin"> | <img src="./docs/images/contact.png" width="100%" alt="Contact"> |
+| <img src="./images/admin-dashboard.png" width="100%" alt="Dashboard Admin"> | <img src="./images/contact.png" width="100%" alt="Contact"> |
 
 
 ## ✨ Fitur Utama
