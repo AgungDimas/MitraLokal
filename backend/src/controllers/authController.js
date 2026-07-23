@@ -13,7 +13,6 @@ const googleLogin = async (req, res) => {
       return res.status(400).json({ message: 'Credential kosong' });
     }
 
-    // 1️⃣ Verifikasi token Google
     const ticket = await client.verifyIdToken({
       idToken: credential,
       audience: process.env.GOOGLE_CLIENT_ID,
@@ -22,24 +21,19 @@ const googleLogin = async (req, res) => {
     const payload = ticket.getPayload();
     const { email, name, picture } = payload;
 
-    // 2️⃣ Cek user di database
-    const [users] = await db.query(
-      'SELECT * FROM users WHERE email = ?',
-      [email]
-    );
-
+    const [users] = await db.query('SELECT * FROM users WHERE email = ?', [email]);
     let user;
 
     if (users.length === 0) {
-      // 3️⃣ Insert user baru
+      // Disesuaikan dengan kolom DB: nama, foto_profil
       const [result] = await db.query(
-        'INSERT INTO users (username, email, role, provider, avatar) VALUES (?, ?, ?, ?, ?)',
+        'INSERT INTO users (nama, email, role, provider, foto_profil) VALUES (?, ?, ?, ?, ?)',
         [name, email, 'user', 'google', picture]
       );
 
       user = {
-        id: result.insertId,
-        username: name,
+        user_id: result.insertId,
+        nama: name,
         email,
         role: 'user',
       };
@@ -47,18 +41,13 @@ const googleLogin = async (req, res) => {
       user = users[0];
     }
 
-    // 4️⃣ Generate JWT
     const token = jwt.sign(
-      { id: user.id, role: user.role },
+      { id: user.user_id, role: user.role }, // Disesuaikan pakai user_id
       process.env.JWT_SECRET,
       { expiresIn: '7d' }
     );
 
-    res.json({
-      success: true,
-      token,
-      user,
-    });
+    res.json({ success: true, token, user });
   } catch (error) {
     console.error('Google Login Error:', error);
     res.status(401).json({ message: 'Google login gagal' });
@@ -68,20 +57,19 @@ const googleLogin = async (req, res) => {
 // =================== REGISTER ===================
 const register = async (req, res) => {
   try {
-    const { username, email, password } = req.body;
+    // Kita tetap menerima req.body.username dari frontend Vue
+    const { username, email, password } = req.body; 
     if (!username || !email || !password)
       return res.status(400).json({ message: 'Field tidak lengkap' });
 
-    const [existing] = await db.query(
-      'SELECT email FROM users WHERE email = ?',
-      [email]
-    );
+    const [existing] = await db.query('SELECT email FROM users WHERE email = ?', [email]);
     if (existing.length > 0)
       return res.status(400).json({ message: 'Email sudah terdaftar' });
 
     const hashedPassword = await bcrypt.hash(password, 10);
+    // Masukkan ke kolom 'nama' di database
     await db.query(
-      'INSERT INTO users (username, email, password, role) VALUES (?, ?, ?, "user")',
+      'INSERT INTO users (nama, email, password, role) VALUES (?, ?, ?, "user")',
       [username, email, hashedPassword]
     );
 
@@ -95,10 +83,7 @@ const register = async (req, res) => {
 const login = async (req, res) => {
   try {
     const { email, password } = req.body;
-    const [users] = await db.query(
-      'SELECT * FROM users WHERE email = ?',
-      [email]
-    );
+    const [users] = await db.query('SELECT * FROM users WHERE email = ?', [email]);
 
     if (users.length === 0)
       return res.status(404).json({ message: 'User tidak ditemukan' });
@@ -109,7 +94,7 @@ const login = async (req, res) => {
       return res.status(401).json({ message: 'Password salah' });
 
     const token = jwt.sign(
-      { id: user.id, role: user.role },
+      { id: user.user_id, role: user.role },
       process.env.JWT_SECRET,
       { expiresIn: '1d' }
     );
@@ -118,8 +103,8 @@ const login = async (req, res) => {
       success: true,
       token,
       user: {
-        id: user.id,
-        username: user.username,
+        id: user.user_id,
+        username: user.nama, // Kirim sbg username agar Vue tidak error
         email: user.email,
         role: user.role,
       },
@@ -129,8 +114,4 @@ const login = async (req, res) => {
   }
 };
 
-module.exports = {
-  register,
-  login,
-  googleLogin,
-};
+module.exports = { register, login, googleLogin };

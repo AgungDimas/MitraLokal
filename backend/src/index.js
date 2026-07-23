@@ -21,8 +21,9 @@ app.use('/api', mainRouter);
 // 3. Endpoint Manajemen User (Tampil di Dashboard Admin)
 app.get('/api/users', async (req, res) => {
     try {
-        // Mengambil data user asli dari database
-        const [rows] = await db.query('SELECT id, username, email, avatar, role, created_at FROM users ORDER BY created_at DESC');
+        // PERBAIKAN: Disesuaikan dengan kolom DB Anda (user_id, nama, foto_profil)
+        // Kita pakai "AS" agar frontend Vue tetap mengenali sebagai id, username, dan avatar
+        const [rows] = await db.query('SELECT user_id AS id, nama AS username, email, foto_profil AS avatar, role FROM users ORDER BY user_id DESC');
         res.json(rows);
     } catch (err) {
         res.status(500).json({ error: err.message });
@@ -50,17 +51,16 @@ app.post('/api/auth/google', async (req, res) => {
     if (existingUser.length > 0) {
       // Jika user SUDAH ADA, gunakan data dari database
       finalUser = existingUser[0];
-      console.log(`User Google Login: ${finalUser.username}`);
+      console.log(`User Google Login: ${finalUser.nama}`);
     } else {
-      // Jika user BELUM ADA, SIMPAN ke database agar muncul di dashboard
-      // Password diisi 'google_auth' karena kolom password di DB anda NOT NULL
+      // PERBAIKAN: Kolom diubah menjadi nama, foto_profil
       const [insertResult] = await db.query(
-        'INSERT INTO users (username, email, avatar, role, password) VALUES (?, ?, ?, ?, ?)',
+        'INSERT INTO users (nama, email, foto_profil, role, password) VALUES (?, ?, ?, ?, ?)',
         [username, email, avatar, 'user', 'google_auth']
       );
       
-      // Ambil data user yang baru saja dibuat
-      const [newUser] = await db.query('SELECT * FROM users WHERE id = ?', [insertResult.insertId]);
+      // PERBAIKAN: id diubah menjadi user_id
+      const [newUser] = await db.query('SELECT * FROM users WHERE user_id = ?', [insertResult.insertId]);
       finalUser = newUser[0];
       console.log(`User Google Baru Terdaftar: ${username}`);
     }
@@ -70,10 +70,10 @@ app.post('/api/auth/google', async (req, res) => {
       success: true,
       token: "jwt-generate-anda-disini", // Anda bisa ganti dengan JWT asli nanti
       user: {
-        id: finalUser.id,
-        username: finalUser.username,
+        id: finalUser.user_id, // Map kembali ke id untuk frontend
+        username: finalUser.nama, // Map kembali ke username
         email: finalUser.email,
-        avatar: finalUser.avatar,
+        avatar: finalUser.foto_profil, // Map kembali ke avatar
         role: finalUser.role
       }
     });
@@ -84,7 +84,8 @@ app.post('/api/auth/google', async (req, res) => {
   }
 });
 
-const PORT = 3000;
+// Gunakan PORT dari .env jika ada, kalau tidak pakai 3000
+const PORT = process.env.PORT || 3000; 
 app.listen(PORT, () => {
     console.log(`Server MitraLokal jalan di http://localhost:${PORT}`);
 });

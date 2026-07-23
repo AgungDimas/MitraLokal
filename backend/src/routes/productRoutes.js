@@ -2,18 +2,20 @@ const express = require('express');
 const router = express.Router();
 const db = require('../config/db');
 
+// 1. TAMPILKAN semua produk
 router.get('/products', async (req, res) => {
   try {
-    const [rows] = await db.query('SELECT * FROM products ORDER BY id DESC');
+    const [rows] = await db.query('SELECT * FROM produk ORDER BY produk_id DESC');
     res.json(rows);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
 
+// 2. DETAIL produk
 router.get('/products/:id', async (req, res) => {
   try {
-    const [rows] = await db.query('SELECT * FROM products WHERE id = ?', [req.params.id]);
+    const [rows] = await db.query('SELECT * FROM produk WHERE produk_id = ?', [req.params.id]);
     if (rows.length > 0) {
       res.json(rows[0]);
     } else {
@@ -26,10 +28,28 @@ router.get('/products/:id', async (req, res) => {
 
 // 3. TAMBAH produk baru
 router.post('/products', async (req, res) => {
-  const { name, price, description, stock, category, image_url } = req.body;
+  // Frontend mengirim: name, price, description, stock, category, image_url
+  const { name, price, description, stock, category, image_url, user_id, mitra_id } = req.body;
+  
   try {
-    const query = 'INSERT INTO products (name, price, description, stock, category, image_url) VALUES (?, ?, ?, ?, ?, ?)';
-    await db.query(query, [name, price, description || '', stock || 0, category, image_url]);
+    // Kita sesuaikan dengan nama kolom di screenshot database Anda
+    // kategori_id, user_id, mitra_id kita set opsional (bisa NULL) jika frontend belum siap
+    const query = `
+      INSERT INTO produk (nama_produk, harga, deskripsi, stok, foto_produk, user_id, mitra_id) 
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `;
+    
+    // Mengeksekusi query
+    await db.query(query, [
+        name, 
+        price, 
+        description || '', 
+        stock || 0, 
+        image_url || null,
+        user_id || null, // Jika frontend blm kirim user_id, isi NULL
+        mitra_id || null // Jika frontend blm kirim mitra_id, isi NULL
+    ]);
+
     res.status(201).json({ success: true, message: "Produk berhasil ditambah" });
   } catch (err) {
     console.error("SQL Error:", err.message);
@@ -37,17 +57,17 @@ router.post('/products', async (req, res) => {
   }
 });
 
-// 4. UPDATE produk lama (Fungsi Edit)
+// 4. UPDATE produk lama
 router.put('/products/:id', async (req, res) => {
   const { id } = req.params;
-  const { name, price, description, stock, category, image_url } = req.body;
+  const { name, price, description, stock, image_url } = req.body;
   try {
     const query = `
-      UPDATE products 
-      SET name = ?, price = ?, description = ?, stock = ?, category = ?, image_url = ? 
-      WHERE id = ?
+      UPDATE produk 
+      SET nama_produk = ?, harga = ?, deskripsi = ?, stok = ?, foto_produk = ? 
+      WHERE produk_id = ?
     `;
-    await db.query(query, [name, price, description, stock, category, image_url, id]);
+    await db.query(query, [name, price, description, stock, image_url, id]);
     res.json({ success: true, message: "Produk berhasil diperbarui" });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -57,7 +77,7 @@ router.put('/products/:id', async (req, res) => {
 // 5. HAPUS produk
 router.delete('/products/:id', async (req, res) => {
   try {
-    await db.query('DELETE FROM products WHERE id = ?', [req.params.id]);
+    await db.query('DELETE FROM produk WHERE produk_id = ?', [req.params.id]);
     res.json({ success: true, message: "Produk dihapus" });
   } catch (err) {
     res.status(500).json({ error: err.message });
